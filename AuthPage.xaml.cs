@@ -31,7 +31,7 @@ namespace Laba10
             timer.Interval = TimeSpan.FromSeconds(10); // блокировка на 10 секунд
             timer.Tick += (s, e) =>
             {
-                LoginBtn.IsEnabled = true; // разблокируем кнопку
+                LoginBtn.IsEnabled = true; // разблокируем кнопку!
                 timer.Stop();
             };
         }
