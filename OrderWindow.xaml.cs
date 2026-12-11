@@ -52,8 +52,21 @@ namespace Laba10
         }
         private void SetDeliveryDate()
         {
-            bool allInStock = selectedProducts.All(p => p.ProductQuantityInStock > 3);
-            DeliveryDP.SelectedDate = DateTime.Now.AddDays(allInStock ? 3 : 6);
+            // Проверяем, хватает ли товара на складе
+            bool allInStock = selectedProducts.All(
+                p => p.Quantity <= p.ProductQuantityInStock
+            );
+
+            if (allInStock)
+            {
+                DeliveryDP.Visibility = Visibility.Visible;
+                DeliveryDP.SelectedDate = DateTime.Now.AddDays(3);
+            }
+            else
+            {
+                DeliveryDP.Visibility = Visibility.Collapsed;
+                DeliveryDP.SelectedDate = null;
+            }
         }
 
         // подсчёт суммы и скидки в реальном времени
@@ -115,7 +128,7 @@ namespace Laba10
                 MessageBox.Show("Выберите пункт выдачи");
                 return;
             }
-            if (DeliveryDP.SelectedDate == null)
+            if (DeliveryDP.Visibility == Visibility.Visible &&DeliveryDP.SelectedDate == null)
             {
                 MessageBox.Show("Выберите дату доставки");
                 return;
