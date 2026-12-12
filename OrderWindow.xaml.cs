@@ -1,16 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 
 namespace Laba10
 {
@@ -38,22 +30,21 @@ namespace Laba10
             ShoeListView.ItemsSource = selectedProducts;
             foreach (Product p in selectedProducts)
             {
-                p.Quantity = 1;
-                foreach (OrderProduct q in selectedOrderProducts)
-                {
-                    if (p.ProductArticleNumber == q.ProductArticleNumber)
-                        p.Quantity = q.Quantity; // количество берём из позиции заказа
-                }
+                OrderProduct orderProduct = selectedOrderProducts.FirstOrDefault(q => q.ProductArticleNumber == p.ProductArticleNumber);
+                if (orderProduct != null)
+                    p.Quantity = orderProduct.Quantity; // количество берём из позиции заказа
             }
 
             OrderDP.Text = DateTime.Now.ToString(); // дата формирования
+            OrderDP.IsEnabled = false;
             SetDeliveryDate();
             UpdateTotals();
         }
+
         private void SetDeliveryDate()
         {
+            // если все товары есть на складе в количестве более 3 штук — 3 дня, иначе — 6 дней
             bool allInStock = selectedProducts.All(p => p.ProductQuantityInStock > 3 && p.Quantity <= p.ProductQuantityInStock);
-
             DeliveryDP.SelectedDate = DateTime.Now.AddDays(allInStock ? 3 : 6);
         }
 
@@ -73,12 +64,18 @@ namespace Laba10
 
         private void BtnPlus_Click(object sender, RoutedEventArgs e)
         {
-            var prod = (sender as Button).DataContext as Product; // товар этой строки
+            Product prod = (sender as Button).DataContext as Product; // товар этой строки
+            if (prod == null)
+                return;
+
+            // находим позицию заказа и увеличиваем количество
+            OrderProduct selectedOP = selectedOrderProducts.FirstOrDefault(p => p.ProductArticleNumber == prod.ProductArticleNumber);
+            if (selectedOP == null)
+                return;
+
             prod.Quantity++;
-            //взяли элемент списка равный prod
-            var selectedOP = selectedOrderProducts.FirstOrDefault(p => p.ProductArticleNumber == prod.ProductArticleNumber);
-            //увеличить кол-во для этого
-            selectedOP.Quantity++;
+            selectedOP.Quantity = prod.Quantity;
+
             SetDeliveryDate();
             UpdateTotals();
             ShoeListView.Items.Refresh();
@@ -86,10 +83,17 @@ namespace Laba10
 
         private void BtnMinus_Click(object sender, RoutedEventArgs e)
         {
-            var prod = (sender as Button).DataContext as Product;
-            var selectedOP = selectedOrderProducts.FirstOrDefault(p => p.ProductArticleNumber == prod.ProductArticleNumber);
+            Product prod = (sender as Button).DataContext as Product;
+            if (prod == null)
+                return;
+
+            OrderProduct selectedOP = selectedOrderProducts.FirstOrDefault(p => p.ProductArticleNumber == prod.ProductArticleNumber);
+            if (selectedOP == null)
+                return;
+
             prod.Quantity--;
-            selectedOP.Quantity--;
+            selectedOP.Quantity = prod.Quantity;
+
             if (prod.Quantity <= 0) // количество 0, удаляем товар из заказа
             {
                 prod.Quantity = 0;
@@ -98,12 +102,14 @@ namespace Laba10
                 ShoeListView.ItemsSource = null;
                 ShoeListView.ItemsSource = selectedProducts;
             }
+
             if (selectedOrderProducts.Count == 0) // заказ пуст, закрываем окно
             {
                 MessageBox.Show("Заказ пуст");
                 Close();
                 return;
             }
+
             SetDeliveryDate();
             UpdateTotals();
             ShoeListView.Items.Refresh();
@@ -123,7 +129,22 @@ namespace Laba10
             }
 
             var context = Губайдуллин41Entities.GetContext();
-            var order = new Order(); // новый заказ
+
+            // проверяем актуальное количество товара на складе перед сохранением
+            foreach (Product p in selectedProducts)
+            {
+                Product databaseProduct = context.Product.FirstOrDefault(q => q.ProductArticleNumber == p.ProductArticleNumber);
+                if (databaseProduct == null)
+                {
+                    MessageBox.Show("Товар " + p.ProductName + " не найден в базе данных");
+                    return;
+                }
+                p.ProductQuantityInStock = databaseProduct.ProductQuantityInStock;
+            }
+
+            SetDeliveryDate();
+
+            Order order = new Order(); // новый заказ
             order.OrderDate = DateTime.Now.Date;
             order.OrderDeliveryDate = DeliveryDP.SelectedDate.Value;
             order.OrderPickupPointID = (PickupCombo.SelectedItem as PickupPoint).PickupPointID;
@@ -133,7 +154,7 @@ namespace Laba10
 
             foreach (OrderProduct op in selectedOrderProducts)
             {
-                var newOP = new OrderProduct();
+                OrderProduct newOP = new OrderProduct();
                 newOP.ProductArticleNumber = op.ProductArticleNumber;
                 newOP.Quantity = op.Quantity;
                 order.OrderProduct.Add(newOP); // позиции заказа
@@ -158,4 +179,3 @@ namespace Laba10
         }
     }
 }
-
