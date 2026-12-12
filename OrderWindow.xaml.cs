@@ -52,7 +52,8 @@ namespace Laba10
         }
         private void SetDeliveryDate()
         {
-            bool allInStock = selectedProducts.All(p => p.ProductQuantityInStock > 3);
+            bool allInStock = selectedProducts.All(p => p.ProductQuantityInStock > 3 && p.Quantity <= p.ProductQuantityInStock);
+
             DeliveryDP.SelectedDate = DateTime.Now.AddDays(allInStock ? 3 : 6);
         }
 
@@ -115,7 +116,7 @@ namespace Laba10
                 MessageBox.Show("Выберите пункт выдачи");
                 return;
             }
-            if (DeliveryDP.Visibility == Visibility.Visible &&DeliveryDP.SelectedDate == null)
+            if (DeliveryDP.SelectedDate == null)
             {
                 MessageBox.Show("Выберите дату доставки");
                 return;
