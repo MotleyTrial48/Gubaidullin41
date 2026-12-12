@@ -43,8 +43,8 @@ namespace Laba10
 
         private void SetDeliveryDate()
         {
-            // если все товары есть на складе в количестве более 3 штук — 3 дня, иначе — 6 дней
-            bool allInStock = selectedProducts.All(p => p.ProductQuantityInStock > 3 && p.Quantity <= p.ProductQuantityInStock);
+            bool allInStock = selectedProducts.All(p => p.ProductQuantityInStock > 3);
+
             DeliveryDP.SelectedDate = DateTime.Now.AddDays(allInStock ? 3 : 6);
         }
 
