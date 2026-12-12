@@ -43,7 +43,7 @@ namespace Laba10
 
         private void SetDeliveryDate()
         {
-            bool allInStock = selectedProducts.All(p => p.ProductQuantityInStock > 3);
+            bool allInStock = selectedProducts.All(p => p.ProductQuantityInStock > 3 && p.Quantity <= p.ProductQuantityInStock);
 
             DeliveryDP.SelectedDate = DateTime.Now.AddDays(allInStock ? 3 : 6);
         }
